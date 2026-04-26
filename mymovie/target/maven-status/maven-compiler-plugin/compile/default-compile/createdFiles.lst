@@ -1,0 +1,12 @@
+com\movie\mapper\UserMapper.class
+com\movie\model\Movie.class
+com\movie\mapper\BoxOfficeMapper.class
+com\movie\utils\ResponseResult.class
+com\movie\model\User.class
+com\movie\controller\UserController.class
+com\movie\controller\BoxOfficeController.class
+com\movie\controller\MovieController.class
+com\movie\MovieApplication.class
+com\movie\model\BoxOffice.class
+com\movie\utils\Page.class
+com\movie\mapper\MovieMapper.class

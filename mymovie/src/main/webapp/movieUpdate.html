@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统 - 修改电影</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="movieList.html">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html">票房排行</a></li>
+                    <li><a href="userCenter.html">用户中心</a></li>
+                    <li><a href="javascript:logout()">退出登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container mt-20">
+        <div class="card" style="width: 600px; margin: 0 auto;">
+            <h2>修改电影信息</h2>
+            <form id="updateForm">
+                <input type="hidden" id="id" name="id">
+                <div class="form-group">
+                    <label for="name">电影名称</label>
+                    <input type="text" id="name" name="name" required placeholder="请输入电影名称">
+                </div>
+                <div class="form-group">
+                    <label for="type">类型</label>
+                    <select id="type" name="type" required>
+                        <option value="">请选择类型</option>
+                        <option value="动作">动作</option>
+                        <option value="喜剧">喜剧</option>
+                        <option value="爱情">爱情</option>
+                        <option value="科幻">科幻</option>
+                        <option value="恐怖">恐怖</option>
+                        <option value="悬疑">悬疑</option>
+                        <option value="剧情">剧情</option>
+                        <option value="动画">动画</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="score">评分</label>
+                    <input type="number" id="score" name="score" step="0.1" min="0" max="10" required placeholder="0-10分">
+                </div>
+                <div class="form-group">
+                    <label for="releaseTime">上映时间</label>
+                    <input type="date" id="releaseTime" name="releaseTime" required>
+                </div>
+                <div class="form-group">
+                    <label for="hot">热度</label>
+                    <input type="number" id="hot" name="hot" min="0" required placeholder="请输入热度值">
+                </div>
+                <div class="form-group">
+                    <label for="movieImage">电影海报</label>
+                    <div id="imagePreview" style="margin-bottom: 10px;">
+                        <img id="previewImg" src="" alt="海报预览" style="max-width: 200px; max-height: 300px; display: none;">
+                        <span id="noImageText" style="color: #999;">暂无海报</span>
+                    </div>
+                    <input type="file" id="movieImage" accept="image/*" style="display: none;">
+                    <button type="button" class="btn btn-default" onclick="document.getElementById('movieImage').click();">选择海报</button>
+                    <button type="button" class="btn btn-primary" onclick="uploadImage()">上传海报</button>
+                    <input type="hidden" id="imageUrl" name="imageUrl">
+                </div>
+                <button type="submit" class="btn btn-primary">保存修改</button>
+                <button type="button" class="btn btn-default" onclick="goBack()">返回</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        window.onload = function() {
+            checkLogin();
+            var id = getUrlParam('id');
+            if (id) {
+                loadMovieInfo(id);
+            }
+            
+            document.getElementById('movieImage').addEventListener('change', function(e) {
+                previewImage(e);
+            });
+        };
+        
+        function getUrlParam(name) {
+            var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)');
+            var r = window.location.search.substr(1).match(reg);
+            return r ? decodeURIComponent(r[2]) : null;
+        }
+        
+        function loadMovieInfo(id) {
+            ajax({
+                url: '/getMovieById',
+                method: 'POST',
+                data: { id: id },
+                success: function(response) {
+                    var movie = response.data;
+                    document.getElementById('id').value = movie.id;
+                    document.getElementById('name').value = movie.name;
+                    document.getElementById('type').value = movie.type;
+                    document.getElementById('score').value = movie.score;
+                    document.getElementById('releaseTime').value = formatDate(movie.releaseTime);
+                    document.getElementById('hot').value = movie.heat;
+                    
+                    if (movie.imageUrl) {
+                        document.getElementById('imageUrl').value = movie.imageUrl;
+                        document.getElementById('previewImg').src = movie.imageUrl;
+                        document.getElementById('previewImg').style.display = 'block';
+                        document.getElementById('noImageText').style.display = 'none';
+                    }
+                },
+                error: function(response) {
+                    showAlert('获取电影信息失败', 'error');
+                }
+            });
+        }
+        
+        function previewImage(e) {
+            var file = e.target.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('previewImg').src = event.target.result;
+                    document.getElementById('previewImg').style.display = 'block';
+                    document.getElementById('noImageText').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        function uploadImage() {
+            var movieId = parseInt(document.getElementById('id').value);
+            var fileInput = document.getElementById('movieImage');
+            var file = fileInput.files ? fileInput.files[0] : null;
+            
+            if (!movieId || isNaN(movieId) || movieId <= 0) {
+                showAlert('请先保存电影信息', 'error');
+                return;
+            }
+            
+            if (!file) {
+                showAlert('请先选择图片', 'error');
+                return;
+            }
+            
+            var formData = new FormData();
+            formData.append('movieId', movieId);
+            formData.append('file', file);
+            
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/uploadMovieImage', true);
+            xhr.onload = function() {
+                console.log('上传响应状态:', xhr.status);
+                console.log('上传响应内容:', xhr.responseText);
+                
+                if (xhr.status === 200) {
+                    try {
+                        var response = JSON.parse(xhr.responseText);
+                        if (response.code === 200) {
+                            showAlert('上传成功', 'success');
+                            document.getElementById('imageUrl').value = response.data;
+                            document.getElementById('previewImg').src = response.data;
+                            document.getElementById('previewImg').style.display = 'block';
+                            document.getElementById('noImageText').style.display = 'none';
+                        } else {
+                            showAlert('上传失败：' + (response.message || '未知错误'), 'error');
+                        }
+                    } catch (e) {
+                        showAlert('解析响应失败：' + e.message, 'error');
+                    }
+                } else if (xhr.status === 400) {
+                    showAlert('请求参数错误', 'error');
+                } else if (xhr.status === 500) {
+                    showAlert('服务器内部错误', 'error');
+                } else {
+                    showAlert('上传失败，状态码：' + xhr.status, 'error');
+                }
+            };
+            xhr.onerror = function(e) {
+                console.log('上传错误:', e);
+                showAlert('上传失败，网络错误', 'error');
+            };
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    var percent = Math.round((e.loaded / e.total) * 100);
+                    console.log('上传进度:', percent + '%');
+                }
+            };
+            xhr.send(formData);
+        }
+        
+        document.getElementById('updateForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            var data = {
+                id: document.getElementById('id').value,
+                name: document.getElementById('name').value,
+                type: document.getElementById('type').value,
+                score: document.getElementById('score').value,
+                releaseTime: document.getElementById('releaseTime').value,
+                hot: document.getElementById('hot').value,
+                imageUrl: document.getElementById('imageUrl').value
+            };
+            
+            ajax({
+                url: '/updateMovie',
+                method: 'POST',
+                data: data,
+                success: function(response) {
+                    showAlert('修改成功', 'success');
+                    setTimeout(function() {
+                        window.location.href = 'movieList.html';
+                    }, 1500);
+                },
+                error: function(response) {
+                    showAlert('修改失败：' + (response.message || '未知错误'), 'error');
+                }
+            });
+        });
+        
+        function goBack() {
+            window.location.href = 'movieList.html';
+        }
+    </script>
+</body>
+</html>

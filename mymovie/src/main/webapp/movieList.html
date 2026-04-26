@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统 - 电影列表</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="movieList.html" style="color: #3498db;">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html">票房排行</a></li>
+                    <li><a href="userCenter.html">用户中心</a></li>
+                    <li><a href="javascript:logout()">退出登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container mt-20">
+        <div class="card">
+            <div class="clearfix mb-20">
+                <div class="fl">
+                    <input type="text" id="searchKeyword" placeholder="搜索电影名称" style="padding: 8px; width: 200px;">
+                    <button class="btn btn-primary" onclick="searchMovie()">搜索</button>
+                </div>
+                <div class="fr">
+                    <select id="typeFilter" onchange="filterByType()">
+                        <option value="">全部类型</option>
+                    </select>
+                    <select id="sortBy" onchange="sortMovies()">
+                        <option value="default">默认排序</option>
+                        <option value="releaseTime">按上映时间</option>
+                        <option value="score">按评分</option>
+                        <option value="hot">按热度</option>
+                    </select>
+                    <button class="btn btn-success" onclick="addMovie()">新增电影</button>
+                </div>
+            </div>
+            
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>海报</th>
+                        <th>电影名称</th>
+                        <th>类型</th>
+                        <th>评分</th>
+                        <th>上映时间</th>
+                        <th>热度</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="movieTableBody">
+                </tbody>
+            </table>
+            
+            <!-- 分页栏 -->
+            <div class="pagination-container" style="text-align: center; margin-top: 20px;">
+                <button class="btn btn-default" onclick="prevPage()" id="prevBtn" disabled>上一页</button>
+                <span id="pageInfo">第 1 页 / 共 1 页</span>
+                <button class="btn btn-default" onclick="nextPage()" id="nextBtn" disabled>下一页</button>
+                <span style="margin-left: 20px;">
+                    每页显示 
+                    <select id="pageSizeSelect" onchange="changePageSize()">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                    </select>
+                    条
+                </span>
+                <span id="totalInfo" style="margin-left: 10px;">共 0 条记录</span>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        var movies = [];
+        var currentPage = 1;
+        var pageSize = 10;
+        var totalPages = 1;
+        var totalCount = 0;
+        
+        window.onload = function() {
+            checkLogin();
+            loadMoviesByPage(currentPage, pageSize);
+            loadTypes();
+        };
+        
+        function loadMoviesByPage(page, size) {
+            ajax({
+                url: '/getMovieByPage',
+                method: 'POST',
+                data: { page: page, size: size },
+                success: function(response) {
+                    var result = response.data;
+                    movies = result.data;
+                    totalCount = result.total;
+                    currentPage = result.page;
+                    pageSize = result.size;
+                    totalPages = result.totalPages;
+                    renderMovies(movies);
+                    updatePagination();
+                },
+                error: function(response) {
+                    showAlert('获取电影列表失败', 'error');
+                }
+            });
+        }
+        
+        function updatePagination() {
+            document.getElementById('pageInfo').textContent = '第 ' + currentPage + ' 页 / 共 ' + totalPages + ' 页';
+            document.getElementById('totalInfo').textContent = '共 ' + totalCount + ' 条记录';
+            document.getElementById('prevBtn').disabled = currentPage <= 1;
+            document.getElementById('nextBtn').disabled = currentPage >= totalPages;
+        }
+        
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                loadMoviesByPage(currentPage, pageSize);
+            }
+        }
+        
+        function nextPage() {
+            if (currentPage < totalPages) {
+                currentPage++;
+                loadMoviesByPage(currentPage, pageSize);
+            }
+        }
+        
+        function changePageSize() {
+            pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+            currentPage = 1;
+            loadMoviesByPage(currentPage, pageSize);
+        }
+        
+        function loadTypes() {
+            ajax({
+                url: '/getMovieTypes',
+                method: 'POST',
+                success: function(response) {
+                    var types = response.data;
+                    var select = document.getElementById('typeFilter');
+                    types.forEach(function(type) {
+                        var option = document.createElement('option');
+                        option.value = type;
+                        option.textContent = type;
+                        select.appendChild(option);
+                    });
+                },
+                error: function(response) {
+                    console.log('获取类型失败');
+                }
+            });
+        }
+        
+        function renderMovies(data) {
+            var tbody = document.getElementById('movieTableBody');
+            tbody.innerHTML = '';
+            
+            data.forEach(function(movie) {
+                var imageUrl = movie.imageUrl || '/images/default-poster.jpg';
+                var posterHtml = '<img src="' + imageUrl + '" alt="' + movie.name + '" style="width: 60px; height: 80px; object-fit: cover;">';
+                
+                var row = '<tr>' +
+                    '<td>' + movie.id + '</td>' +
+                    '<td>' + posterHtml + '</td>' +
+                    '<td>' + movie.name + '</td>' +
+                    '<td>' + movie.type + '</td>' +
+                    '<td>' + movie.score + '</td>' +
+                    '<td>' + formatDate(movie.releaseTime) + '</td>' +
+                    '<td>' + movie.heat + '</td>' +
+                    '<td>' +
+                    '<button class="btn btn-primary" onclick="viewMovie(' + movie.id + ')">查看</button> ' +
+                    '<button class="btn btn-success" onclick="updateMovie(' + movie.id + ')">修改</button> ' +
+                    '<button class="btn btn-danger" onclick="deleteMovie(' + movie.id + ')">删除</button>' +
+                    '</td>' +
+                    '</tr>';
+                tbody.innerHTML += row;
+            });
+        }
+        
+        function searchMovie() {
+            var keyword = document.getElementById('searchKeyword').value;
+            if (keyword) {
+                ajax({
+                    url: '/searchMovie?keyword=' + keyword,
+                    method: 'POST',
+                    success: function(response) {
+                        renderMovies(response.data);
+                    },
+                    error: function(response) {
+                        showAlert('搜索失败', 'error');
+                    }
+                });
+            } else {
+                loadMovies();
+            }
+        }
+        
+        function filterByType() {
+            var type = document.getElementById('typeFilter').value;
+            if (type) {
+                ajax({
+                    url: '/getMovieByType?type=' + type,
+                    method: 'POST',
+                    success: function(response) {
+                        renderMovies(response.data);
+                    },
+                    error: function(response) {
+                        showAlert('筛选失败', 'error');
+                    }
+                });
+            } else {
+                loadMovies();
+            }
+        }
+        
+        function sortMovies() {
+            var sortBy = document.getElementById('sortBy').value;
+            if (sortBy === 'releaseTime') {
+                ajax({
+                    url: '/getNewMovie',
+                    method: 'POST',
+                    success: function(response) {
+                        renderMovies(response.data);
+                    }
+                });
+            } else if (sortBy === 'score') {
+                ajax({
+                    url: '/getTopScoreMovie',
+                    method: 'POST',
+                    success: function(response) {
+                        renderMovies(response.data);
+                    }
+                });
+            } else if (sortBy === 'hot') {
+                ajax({
+                    url: '/getHotMovie',
+                    method: 'POST',
+                    success: function(response) {
+                        renderMovies(response.data);
+                    }
+                });
+            } else {
+                loadMovies();
+            }
+        }
+        
+        function addMovie() {
+            window.location.href = 'movieAdd.html';
+        }
+        
+        function viewMovie(id) {
+            window.location.href = 'movieView.html?id=' + id;
+        }
+        
+        function updateMovie(id) {
+            window.location.href = 'movieUpdate.html?id=' + id;
+        }
+        
+        function deleteMovie(id) {
+            if (confirm('确定要删除这部电影吗？')) {
+                ajax({
+                    url: '/deleteMovie',
+                    method: 'POST',
+                    data: { id: id },
+                    success: function(response) {
+                        showAlert('删除成功', 'success');
+                        loadMoviesByPage(currentPage, pageSize);
+                    },
+                    error: function(response) {
+                        showAlert('删除失败', 'error');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

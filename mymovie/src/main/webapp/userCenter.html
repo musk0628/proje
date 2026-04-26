@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统 - 用户中心</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="movieList.html">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html">票房排行</a></li>
+                    <li><a href="userCenter.html" style="color: #3498db;">用户中心</a></li>
+                    <li><a href="javascript:logout()">退出登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container mt-20">
+        <div class="card">
+            <h2>个人信息</h2>
+            <form id="userForm">
+                <input type="hidden" id="userId" name="id">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" readonly>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入新密码（不填则不修改）">
+                </div>
+                <div class="form-group">
+                    <label for="phone">手机号</label>
+                    <input type="text" id="phone" name="phone" placeholder="请输入手机号">
+                </div>
+                <div class="form-group">
+                    <label for="email">邮箱</label>
+                    <input type="email" id="email" name="email" placeholder="请输入邮箱">
+                </div>
+                <div class="form-group">
+                    <label for="role">用户权限</label>
+                    <input type="text" id="role" name="role" readonly>
+                </div>
+                <button type="submit" class="btn btn-primary">保存修改</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        var user;
+        
+        window.onload = function() {
+            user = checkLogin();
+            console.log('用户信息:', user);
+            console.log('用户ID:', user ? user.id : 'undefined');
+            if (user && user.id) {
+                var userId = parseInt(user.id);
+                console.log('转换后的userId:', userId, typeof userId);
+                if (!isNaN(userId)) {
+                    loadUserInfo(userId);
+                } else {
+                    showAlert('用户ID无效', 'error');
+                }
+            } else {
+                showAlert('用户信息获取失败', 'error');
+            }
+        };
+        
+        function loadUserInfo(userId) {
+            console.log('loadUserInfo called with userId:', userId);
+            console.log('userId类型:', typeof userId);
+            
+            if (!userId || userId === 'undefined' || userId === undefined || userId === null) {
+                showAlert('用户ID无效', 'error');
+                return;
+            }
+            
+            ajax({
+                url: '/getUserById',
+                method: 'POST',
+                data: { id: userId },
+                success: function(response) {
+                    console.log('获取用户信息成功:', response.data);
+                    var data = response.data;
+                    if (!data || !data.id) {
+                        showAlert('用户数据无效', 'error');
+                        return;
+                    }
+                    document.getElementById('userId').value = data.id;
+                    document.getElementById('username').value = data.username || '';
+                    document.getElementById('phone').value = data.phone || '';
+                    document.getElementById('email').value = data.email || '';
+                    document.getElementById('role').value = data.role == 1 ? '管理员' : '普通用户';
+                },
+                error: function(response) {
+                    console.log('获取用户信息失败:', response);
+                    showAlert('获取用户信息失败', 'error');
+                }
+            });
+        }
+        
+        document.getElementById('userForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            var data = {
+                id: document.getElementById('userId').value,
+                password: document.getElementById('password').value || null,
+                phone: document.getElementById('phone').value || null,
+                email: document.getElementById('email').value || null
+            };
+            
+            ajax({
+                url: '/updateUser',
+                method: 'POST',
+                data: data,
+                success: function(response) {
+                    showAlert('修改成功', 'success');
+                },
+                error: function(response) {
+                    showAlert('修改失败：' + (response.message || '未知错误'), 'error');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

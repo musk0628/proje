@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统 - 修改票房数据</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="movieList.html">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html">票房排行</a></li>
+                    <li><a href="userCenter.html">用户中心</a></li>
+                    <li><a href="javascript:logout()">退出登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container mt-20">
+        <div class="card" style="width: 600px; margin: 0 auto;">
+            <h2>修改票房数据</h2>
+            <form id="updateForm">
+                <input type="hidden" id="id" name="id">
+                <div class="form-group">
+                    <label for="movieId">电影ID</label>
+                    <input type="number" id="movieId" name="movieId" required placeholder="请输入电影ID">
+                </div>
+                <div class="form-group">
+                    <label for="movieName">电影名称</label>
+                    <input type="text" id="movieName" name="movieName" required placeholder="请输入电影名称">
+                </div>
+                <div class="form-group">
+                    <label for="boxOffice">票房（万元）</label>
+                    <input type="number" id="boxOffice" name="boxOffice" step="0.01" min="0" required placeholder="请输入票房金额">
+                </div>
+                <button type="submit" class="btn btn-primary">保存修改</button>
+                <button type="button" class="btn btn-default" onclick="goBack()">返回</button>
+            </form>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        window.onload = function() {
+            checkLogin();
+            var id = getUrlParam('id');
+            if (id) {
+                loadBoxOfficeInfo(id);
+            }
+        };
+        
+        function getUrlParam(name) {
+            var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)');
+            var r = window.location.search.substr(1).match(reg);
+            return r ? decodeURIComponent(r[2]) : null;
+        }
+        
+        function loadBoxOfficeInfo(id) {
+            ajax({
+                url: '/getBoxOfficeById?id=' + id,
+                method: 'POST',
+                success: function(response) {
+                    var data = response.data;
+                    document.getElementById('id').value = data.id;
+                    document.getElementById('movieId').value = data.movieId;
+                    document.getElementById('movieName').value = data.movieName;
+                    document.getElementById('boxOffice').value = data.totalBox;
+                },
+                error: function(response) {
+                    showAlert('获取票房信息失败', 'error');
+                }
+            });
+        }
+        
+        document.getElementById('updateForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            var data = {
+                id: document.getElementById('id').value,
+                movieId: document.getElementById('movieId').value,
+                movieName: document.getElementById('movieName').value,
+                boxOffice: document.getElementById('boxOffice').value
+            };
+            
+            ajax({
+                url: '/updateBoxOffice',
+                method: 'POST',
+                data: data,
+                success: function(response) {
+                    showAlert('修改成功', 'success');
+                    setTimeout(function() {
+                        window.location.href = 'boxOfficeRank.html';
+                    }, 1500);
+                },
+                error: function(response) {
+                    showAlert('修改失败：' + (response.message || '未知错误'), 'error');
+                }
+            });
+        });
+        
+        function goBack() {
+            window.location.href = 'boxOfficeRank.html';
+        }
+    </script>
+</body>
+</html>

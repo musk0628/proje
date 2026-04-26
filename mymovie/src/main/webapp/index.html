@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        .banner {
+            background: url('/images/banner.jpg') no-repeat center center;
+            background-size: cover;
+            color: white;
+            padding: 60px 0;
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .banner::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1;
+        }
+        .banner .container {
+            position: relative;
+            z-index: 2;
+        }
+        .banner h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        .banner p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        .section-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            padding-left: 10px;
+            border-left: 4px solid #3498db;
+        }
+        .view-more {
+            float: right;
+            color: #3498db;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .view-more:hover {
+            text-decoration: underline;
+        }
+        .login-btn {
+            background-color: #3498db;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 4px;
+            text-decoration: none;
+        }
+        .login-btn:hover {
+            background-color: #2980b9;
+        }
+        .user-info {
+            color: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html" style="color: #3498db;">首页</a></li>
+                    <li><a href="movieList.html">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html">票房排行</a></li>
+                    <li id="userMenu">
+                        <span id="guestMenu">
+                            <a href="login.html" class="login-btn">登录</a>
+                            <a href="register.html" style="margin-left: 10px;">注册</a>
+                        </span>
+                        <span id="userMenuContent" style="display: none;">
+                            <span class="user-info" id="usernameDisplay"></span>
+                            <a href="userCenter.html" style="margin-left: 10px;">用户中心</a>
+                            <a href="javascript:logout()" style="margin-left: 10px;">退出</a>
+                        </span>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="banner">
+        <div class="container">
+            <h1>欢迎来到电影票房管理系统</h1>
+            <p>探索最新电影，查看票房排行，发现精彩影片</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="card">
+            <div class="clearfix">
+                <h3 class="section-title">热门电影推荐</h3>
+                <a href="movieList.html" class="view-more">查看更多 ›</a>
+            </div>
+            <div class="clearfix" id="hotMovies">
+                <div style="text-align: center; padding: 40px;">加载中...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="clearfix">
+                <h3 class="section-title">最新上映</h3>
+                <a href="movieList.html" class="view-more">查看更多 ›</a>
+            </div>
+            <div class="clearfix" id="newMovies">
+                <div style="text-align: center; padding: 40px;">加载中...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="clearfix">
+                <h3 class="section-title">高分电影</h3>
+                <a href="movieList.html" class="view-more">查看更多 ›</a>
+            </div>
+            <div class="clearfix" id="topScoreMovies">
+                <div style="text-align: center; padding: 40px;">加载中...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="clearfix">
+                <h3 class="section-title">票房TOP10</h3>
+                <a href="boxOfficeRank.html" class="view-more">查看更多 ›</a>
+            </div>
+            <div id="boxOfficeTop10">
+                <div style="text-align: center; padding: 40px;">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2026电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        var user = null;
+        
+        window.onload = function() {
+            user = getCookie('user');
+            if (user) {
+                user = JSON.parse(user);
+                document.getElementById('guestMenu').style.display = 'none';
+                document.getElementById('userMenuContent').style.display = 'inline';
+                document.getElementById('usernameDisplay').textContent = '欢迎, ' + user.username;
+            }
+            
+            loadHotMovies();
+            loadNewMovies();
+            loadTopScoreMovies();
+            loadBoxOfficeTop10();
+        };
+        
+        function loadHotMovies() {
+            ajax({
+                url: '/getHotMovie',
+                method: 'POST',
+                success: function(response) {
+                    var movies = response.data.slice(0, 4);
+                    renderMovieCards(movies, 'hotMovies');
+                },
+                error: function() {
+                    document.getElementById('hotMovies').innerHTML = '<p style="text-align: center; color: #999;">暂无数据</p>';
+                }
+            });
+        }
+        
+        function loadNewMovies() {
+            ajax({
+                url: '/getNewMovie',
+                method: 'POST',
+                success: function(response) {
+                    var movies = response.data.slice(0, 4);
+                    renderMovieCards(movies, 'newMovies');
+                },
+                error: function() {
+                    document.getElementById('newMovies').innerHTML = '<p style="text-align: center; color: #999;">暂无数据</p>';
+                }
+            });
+        }
+        
+        function loadTopScoreMovies() {
+            ajax({
+                url: '/getTopScoreMovie',
+                method: 'POST',
+                success: function(response) {
+                    var movies = response.data.slice(0, 4);
+                    renderMovieCards(movies, 'topScoreMovies');
+                },
+                error: function() {
+                    document.getElementById('topScoreMovies').innerHTML = '<p style="text-align: center; color: #999;">暂无数据</p>';
+                }
+            });
+        }
+        
+        function loadBoxOfficeTop10() {
+            ajax({
+                url: '/getTop10BoxOffice',
+                method: 'POST',
+                success: function(response) {
+                    var data = response.data;
+                    var html = '';
+                    data.forEach(function(item, index) {
+                        var className = 'rank-item';
+                        if (index === 0) className += ' top1';
+                        else if (index === 1) className += ' top2';
+                        else if (index === 2) className += ' top3';
+                        
+                        html += '<div class="' + className + '">' +
+                            '<div class="rank">' + (index + 1) + '</div>' +
+                            '<div class="movie-info">' +
+                            '<h4>' + item.movieName + '</h4>' +
+                            '</div>' +
+                            '<div class="box-office">' + formatMoney(item.totalBox) + ' 万</div>' +
+                            '</div>';
+                    });
+                    document.getElementById('boxOfficeTop10').innerHTML = html;
+                },
+                error: function() {
+                    document.getElementById('boxOfficeTop10').innerHTML = '<p style="text-align: center; color: #999;">暂无数据</p>';
+                }
+            });
+        }
+        
+        function renderMovieCards(movies, containerId) {
+            var html = '';
+            movies.forEach(function(movie) {
+                var imageUrl = '/getMovieImage/' + movie.id;
+                html += '<div class="movie-card">' +
+                    '<img src="' + imageUrl + '" alt="' + movie.name + '" onerror="this.src=\'https://picsum.photos/200/300?random=' + movie.id + '\'">' +
+                    '<div class="movie-name">' + movie.name + '</div>' +
+                    '<div class="movie-info">' +
+                    '<span style="color: #666;">' + movie.type + '</span>' +
+                    '<span class="rating" style="margin-left: 10px;">★ ' + movie.score + '</span>' +
+                    '</div>' +
+                    '</div>';
+            });
+            document.getElementById(containerId).innerHTML = html;
+        }
+    </script>
+</body>
+</html>

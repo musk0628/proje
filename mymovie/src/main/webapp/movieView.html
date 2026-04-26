@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统 - 电影详情</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="movieList.html">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html">票房排行</a></li>
+                    <li><a href="userCenter.html">用户中心</a></li>
+                    <li><a href="javascript:logout()">退出登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container mt-20">
+        <div class="card" style="width: 600px; margin: 0 auto;">
+            <h2>电影详情</h2>
+            <div class="form-group">
+                <label>电影名称</label>
+                <div id="name" style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></div>
+            </div>
+            <div class="form-group">
+                <label>类型</label>
+                <div id="type" style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></div>
+            </div>
+            <div class="form-group">
+                <label>评分</label>
+                <div id="score" style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></div>
+            </div>
+            <div class="form-group">
+                <label>上映时间</label>
+                <div id="releaseTime" style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></div>
+            </div>
+            <div class="form-group">
+                <label>热度</label>
+                <div id="hot" style="padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="goBack()">返回列表</button>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        window.onload = function() {
+            checkLogin();
+            var id = getUrlParam('id');
+            if (id) {
+                loadMovieInfo(id);
+            }
+        };
+        
+        function getUrlParam(name) {
+            var reg = new RegExp('(^|&)' + name + '=([^&]*)(&|$)');
+            var r = window.location.search.substr(1).match(reg);
+            return r ? decodeURIComponent(r[2]) : null;
+        }
+        
+        function loadMovieInfo(id) {
+            ajax({
+                url: '/getMovieById?id=' + id,
+                method: 'POST',
+                success: function(response) {
+                    var movie = response.data;
+                    document.getElementById('name').textContent = movie.name;
+                    document.getElementById('type').textContent = movie.type;
+                    document.getElementById('score').textContent = movie.score;
+                    document.getElementById('releaseTime').textContent = formatDate(movie.releaseTime);
+                    document.getElementById('hot').textContent = movie.heat;
+                },
+                error: function(response) {
+                    showAlert('获取电影信息失败', 'error');
+                }
+            });
+        }
+        
+        function goBack() {
+            window.location.href = 'movieList.html';
+        }
+    </script>
+</body>
+</html>

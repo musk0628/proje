@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影票房管理系统 - 票房排行榜</title>
+    <link rel="stylesheet" href="css/public.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <header>
+        <div class="container clearfix">
+            <div class="logo">电影票房管理系统</div>
+            <nav>
+                <ul>
+                    <li><a href="index.html">首页</a></li>
+                    <li><a href="movieList.html">电影列表</a></li>
+                    <li><a href="boxOfficeRank.html" style="color: #3498db;">票房排行</a></li>
+                    <li><a href="userCenter.html">用户中心</a></li>
+                    <li><a href="javascript:logout()">退出登录</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container mt-20">
+        <div class="card">
+            <h2>票房排行榜 TOP10</h2>
+            <div id="rankList">
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>总票房统计</h2>
+            <div id="totalBoxOffice" style="font-size: 36px; font-weight: bold; color: #e74c3c; padding: 20px;">
+                加载中...
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="fr">
+                <button class="btn btn-success" onclick="addBoxOffice()">新增票房数据</button>
+            </div>
+            <h2>票房数据列表</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>电影名称</th>
+                        <th>票房（万元）</th>
+                        <th>录入时间</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="boxOfficeTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2024 电影票房管理系统</p>
+        </div>
+    </footer>
+
+    <script src="js/utils.js"></script>
+    <script>
+        window.onload = function() {
+            checkLogin();
+            loadRank();
+            loadTotalBoxOffice();
+            loadBoxOfficeList();
+        };
+        
+        function loadRank() {
+            ajax({
+                url: '/getTop10BoxOffice',
+                method: 'POST',
+                success: function(response) {
+                    var data = response.data;
+                    var html = '';
+                    data.forEach(function(item, index) {
+                        var className = 'rank-item';
+                        if (index === 0) className += ' top1';
+                        else if (index === 1) className += ' top2';
+                        else if (index === 2) className += ' top3';
+                        
+                        html += '<div class="' + className + '">' +
+                            '<div class="rank">' + (index + 1) + '</div>' +
+                            '<div class="movie-info">' +
+                            '<h4>' + item.movieName + '</h4>' +
+                            '<p>电影ID: ' + item.movieId + '</p>' +
+                            '</div>' +
+                            '<div class="box-office">' + formatMoney(item.totalBox) + ' 万</div>' +
+                            '</div>';
+                    });
+                    document.getElementById('rankList').innerHTML = html;
+                },
+                error: function(response) {
+                    showAlert('获取排行失败', 'error');
+                }
+            });
+        }
+        
+        function loadTotalBoxOffice() {
+            ajax({
+                url: '/getTotalBoxOffice',
+                method: 'POST',
+                success: function(response) {
+                    var total = response.data.total || 0;
+                    document.getElementById('totalBoxOffice').textContent = '总票房：' + formatMoney(total) + ' 万元';
+                },
+                error: function(response) {
+                    document.getElementById('totalBoxOffice').textContent = '获取失败';
+                }
+            });
+        }
+        
+        function loadBoxOfficeList() {
+            ajax({
+                url: '/getAllBoxOffice',
+                method: 'POST',
+                success: function(response) {
+                    var data = response.data;
+                    var html = '';
+                    data.forEach(function(item) {
+                        html += '<tr>' +
+                            '<td>' + item.id + '</td>' +
+                            '<td>' + item.movieName + '</td>' +
+                            '<td>' + formatMoney(item.totalBox) + '</td>' +
+                            '<td>' + formatDate(item.createTime) + '</td>' +
+                            '<td>' +
+                            '<button class="btn btn-success" onclick="updateBoxOffice(' + item.id + ')">修改</button> ' +
+                            '<button class="btn btn-danger" onclick="deleteBoxOffice(' + item.id + ')">删除</button>' +
+                            '</td>' +
+                            '</tr>';
+                    });
+                    document.getElementById('boxOfficeTableBody').innerHTML = html;
+                },
+                error: function(response) {
+                    showAlert('获取列表失败', 'error');
+                }
+            });
+        }
+        
+        function addBoxOffice() {
+            window.location.href = 'boxOfficeAdd.html';
+        }
+        
+        function updateBoxOffice(id) {
+            window.location.href = 'boxOfficeUpdate.html?id=' + id;
+        }
+        
+        function deleteBoxOffice(id) {
+            if (confirm('确定要删除这条票房数据吗？')) {
+                ajax({
+                    url: '/deleteBoxOffice',
+                    method: 'POST',
+                    data: { id: id },
+                    success: function(response) {
+                        showAlert('删除成功', 'success');
+                        loadRank();
+                        loadBoxOfficeList();
+                    },
+                    error: function(response) {
+                        showAlert('删除失败', 'error');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
